@@ -69,7 +69,8 @@ export function useCalls({
     },
     enabled,
     placeholderData: keepPreviousData,       // keeps the old page visible while the next loads
-    refetchInterval: pollActive ? 15000 : false,
+    // refetchInterval: pollActive ? 15000 : false,
+    refetchInterval: false,
   });
 }
 

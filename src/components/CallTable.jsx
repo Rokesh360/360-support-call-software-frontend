@@ -12,6 +12,7 @@ const TABLE_COLUMNS = [
   { key: "status", label: "Status" },
   { key: "outcome", label: "Outcome" },
   { key: "disposition", label: "Disposition" },
+  { key: "disposition_reason", label: "Disposition reason" },
   { key: "duration", label: "Duration" },
   { key: "recording", label: "Recording" },
   { key: "details", label: <span className="sr-only">Details</span> },
@@ -186,6 +187,7 @@ export default function CallTable({ calls }) {
                   </span>
                 </td>
                 <td>{OUTCOMES[c.disposition] ?? "—"}</td>
+                <td>{c.disposition_reason || "—"}</td>
                 <td>{fmtSeconds(c.conversation_duration)}</td>
                 <td><CallRecording call={c} endpoint={CallRecordingAPI} /></td>
                 <td>

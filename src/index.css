@@ -1263,7 +1263,8 @@ a {
 
 .brand-loader-ring {
   position: absolute;
-  inset: 0;                      /* fills the whole visual box */
+  inset: 0;
+  /* fills the whole visual box */
   width: 100%;
   height: 100%;
   border: 3px solid rgb(189 131 0 / 20%);
@@ -1275,9 +1276,11 @@ a {
 
 .brand-loader-logo {
   position: relative;
-  width: 85px;                   /* bigger logo */
+  width: 85px;
+  /* bigger logo */
   height: auto;
-  padding: 10px;                 /* space between logo and ring */
+  padding: 10px;
+  /* space between logo and ring */
   box-sizing: border-box;
   object-fit: contain;
 }
@@ -2761,7 +2764,7 @@ body {
   /* background: #fff; */
 }
 
-.table-sort{
+.table-sort {
   background: unset;
   border: unset;
 }
@@ -3342,16 +3345,17 @@ body {
 }
 
 .resolved {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 9999px;;
-    font-size: 12px;
-    font-weight: 500;
-    color: #047857;
-    background-color: #ecfdf5;
-    border: 1px solid rgba(5, 150, 105, 0.25);
-    width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  ;
+  font-size: 12px;
+  font-weight: 500;
+  color: #047857;
+  background-color: #ecfdf5;
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  width: fit-content;
 }
 
 /* ---------- 404 / Not found ---------- */
@@ -3498,4 +3502,63 @@ body {
   .nf-card {
     padding: 1.15rem;
   }
+}
+
+.nav-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: #d5deee;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sidebar-link.is-active .nav-count {
+  background: #6f91ff;
+  color: #fff;
+}
+
+.date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: #4b5a70;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.date-chip strong {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff3e2;
+  color: #bd7523;
+}
+
+.date-chip:hover {
+  border-color: #c8d4fb;
+}
+
+.date-chip.is-active {
+  border-color: var(--accent);
+  background: #eef2ff;
+  color: var(--accent);
+}
+
+.reason-cell {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
