@@ -7,4 +7,9 @@ export const queryKeys = {
   call: (id) => ["calls", "detail", id],
   callDiversion: ["call-diversion"],
   products: ["products"],
+  contacts: ["contacts"],
+  contactList: (params = {}) => ["contacts", "list", params],
+  contactLookup: (params = {}) => ["contacts", "lookup", params],
+  contact: (id) => ["contacts", "detail", id],
+  contactCalls: (id, params = {}) => ["contacts", "detail", id, "calls", params],
 };

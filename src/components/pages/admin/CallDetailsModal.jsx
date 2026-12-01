@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Button, Input } from "reactstrap";
 import { CallRecordingAPI } from "@/lib/API";
+import { toast } from "react-toastify";
 import { OUTCOMES, fmtSeconds, fmtTime } from "../callFormat/callFormat";
 import CallRecording from "@/components/CallRecording";
 
@@ -53,24 +54,57 @@ export default function CallDetailsModal({
     details.new_status ??
     "unknown";
 
+
   const handleDisposition = (value) => {
-    updateCall.mutate({
-      call,
-      patch: {
-        disposition: value || null,
+    updateCall.mutate(
+      {
+        call,
+        patch: {
+          disposition: value || null,
+        },
       },
-    });
+      {
+        onSuccess: () => {
+          toast.success("Call disposition updated successfully!");
+        },
+        onError: (error) => {
+          toast.error(
+            error.message || "Failed to update call disposition."
+          );
+        },
+      }
+    );
   };
 
   const handleReason = (value) => {
     if (value !== (details.disposition_reason ?? "")) {
-      updateCall.mutate({
-        call,
-        patch: {
-          disposition_reason: value,
+      updateCall.mutate(
+        {
+          call,
+          patch: {
+            disposition_reason: value,
+          },
         },
-      });
+        {
+          onSuccess: () => {
+            toast.success("Disposition reason updated successfully!");
+          },
+          onError: (error) => {
+            toast.error(
+              error.message || "Failed to update disposition reason."
+            );
+          },
+        }
+      );
     }
+  };
+
+  const handleSync = () => {
+    syncCall.mutate(call, {
+      onSuccess: () => toast.success("Exotel status synced successfully!"),
+      onError: (error) =>
+        toast.error(error.message || "Failed to sync Exotel status."),
+    });
   };
 
   return createPortal(
@@ -222,7 +256,7 @@ export default function CallDetailsModal({
             <Button
               className="button button-secondary"
               disabled={syncCall.isPending}
-              onClick={() => syncCall.mutate(call)}
+              onClick={handleSync}
               type="button"
             >
               {syncCall.isPending

@@ -6,6 +6,7 @@ import {
   PhoneOutlined,
   PhoneTwoTone,
   TeamOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 import { useAuth } from "@/context/AuthContext";
 import BrandLogo from "@/components/BrandLogo";
@@ -18,6 +19,12 @@ const sections = [
       { href: "/admin/dashboard", label: "Overview", icon: <DashboardOutlined /> },
       { href: "/admin/calls", label: "Call records", icon: <PhoneOutlined /> },
       { href: "/admin/failed-calls", label: "Failed calls", icon: <ExclamationCircleOutlined /> },
+    ],
+  },
+  {
+    label: "MASTER DATA",
+    links: [
+      { href: "/admin/contacts", label: "Contacts", icon: <UserOutlined /> },
     ],
   },
   {

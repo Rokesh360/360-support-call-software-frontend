@@ -857,6 +857,11 @@ a {
   max-width: 520px;
 }
 
+.contact-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .employee-form .inline-error,
 .employee-form .inline-success,
 .login-form .inline-success {
@@ -3332,7 +3337,6 @@ body {
 .modal {
   max-height: unset;
   position: absolute;
-  top: 2%;
 }
 
 .resolved {
@@ -3552,4 +3556,42 @@ body {
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.contact-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.contact-form-grid .form-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contact-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+/* Tablet */
+@media (max-width: 992px) {
+  .contact-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .contact-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-form-actions {
+    flex-wrap: wrap;
+  }
 }

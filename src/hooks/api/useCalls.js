@@ -1,15 +1,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import {
-  CallAPI,
-  CallSyncAPI,
-  CallsAPI,
-  CallStatsAPI,
-  FailedCallsAPI,
-} from "@/lib/API";
+import { CallAPI, CallSyncAPI, CallsAPI, CallStatsAPI } from "@/lib/API";
 import { ApiError, requestApi } from "@/lib/apiClient";
 import { queryKeys } from "@/hooks/api/queryKeys";
-
-const LIVE_STATUSES = new Set(["queued", "ringing", "in-progress"]);
 
 function unwrap(payload) {
   let result = payload?.data ?? payload;
@@ -19,33 +11,28 @@ function unwrap(payload) {
   return result;
 }
 
-function mapCall(call) {
+// Flatten the latest log onto the call so the table and modal can read
+// status, outcome, duration, recording and disposition directly.
+export function mapCall(call) {
   if (!call || typeof call !== "object" || Array.isArray(call)) return call;
 
+  const log = call.latest_log ?? {};
+
   return {
+    ...log,
     ...call,
+    id: call.id,
+    created_at: call.created_at,
+    latest_log: log,
+    logs: Array.isArray(call.logs) ? call.logs : [],
     customer_name: call.customer_name ?? call.customer?.name ?? null,
-    recording_url: call.recording_url ?? call.recording?.url ?? call.recordingUrl ?? null,
   };
 }
 
-async function fetchCalls(endpoint) {
-  const payload = await requestApi(endpoint);
-  const result = unwrap(payload);
-  const calls = Array.isArray(result) ? result : result?.data;
-  if (Array.isArray(calls)) return calls.map(mapCall);
-  throw new ApiError("The calls API returned an unexpected response.", 502, payload);
-}
-
-function updateCallCaches(queryClient, updatedCall) {
-  [queryKeys.calls, queryKeys.failedCalls].forEach((queryKey) => {
-    queryClient.setQueryData(queryKey, (calls) =>
-      Array.isArray(calls)
-        ? calls.map((call) => (call.id === updatedCall.id ? updatedCall : call))
-        : calls,
-    );
-  });
-  queryClient.setQueryData(queryKeys.call(updatedCall.id), updatedCall);
+// the list cache holds a paginator object, so reload instead of patching rows
+function refreshCallCaches(queryClient, call) {
+  if (call?.id != null) queryClient.setQueryData(queryKeys.call(call.id), call);
+  queryClient.invalidateQueries({ queryKey: ["calls"] });
 }
 
 export function useCalls({
@@ -54,7 +41,6 @@ export function useCalls({
   status,
   direction,
   search,
-  pollActive = false,
   enabled = true,
 } = {}) {
   return useQuery({
@@ -65,11 +51,14 @@ export function useCalls({
       if (direction) params.set("direction", direction);
       if (search) params.set("search", search);
 
-      return requestApi(`${CallsAPI}?${params}`);
+      const payload = await requestApi(`${CallsAPI}?${params}`);
+      if (!Array.isArray(payload?.data)) {
+        throw new ApiError("The calls API returned an unexpected response.", 502, payload);
+      }
+      return { ...payload, data: payload.data.map(mapCall) };
     },
     enabled,
-    placeholderData: keepPreviousData,       // keeps the old page visible while the next loads
-    // refetchInterval: pollActive ? 15000 : false,
+    placeholderData: keepPreviousData,
     refetchInterval: false,
   });
 }
@@ -81,11 +70,7 @@ export function useCallStats(enabled = true) {
       const payload = await requestApi(CallStatsAPI);
       const stats = unwrap(payload);
       const keys = ["total", "inbound", "active", "failed"];
-      if (
-        !stats ||
-        typeof stats !== "object" ||
-        keys.some((key) => !Number.isFinite(stats[key]))
-      ) {
+      if (!stats || typeof stats !== "object" || keys.some((key) => !Number.isFinite(stats[key]))) {
         throw new ApiError("The call statistics API returned an unexpected response.", 502, payload);
       }
       return stats;
@@ -105,23 +90,15 @@ export function useCall(id, enabled = true) {
 
 export function useStartCall() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async (values) =>
       mapCall(unwrap(await requestApi(CallsAPI, { method: "POST", body: values }))),
-    onSuccess: (call) => {
-      queryClient.setQueryData(queryKeys.calls, (calls = []) =>
-        calls.some((item) => item.id === call.id)
-          ? calls.map((item) => (item.id === call.id ? call : item))
-          : [call, ...calls],
-      );
-    },
+    onSuccess: (call) => refreshCallCaches(queryClient, call),
   });
 }
 
 export function useUpdateCall() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async ({ call, patch }) =>
       mapCall(
@@ -133,23 +110,21 @@ export function useUpdateCall() {
         ),
       ),
     onSuccess: (updatedCall, { call, patch }) =>
-      updateCallCaches(queryClient, updatedCall ?? { ...call, ...patch }),
+      refreshCallCaches(queryClient, updatedCall ?? { ...call, ...patch }),
   });
 }
 
 export function useSyncCall() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async (call) =>
       mapCall(
         unwrap(
-          await requestApi(
-            CallSyncAPI.replace(":id", encodeURIComponent(call.id)),
-            { method: "POST" },
-          ),
+          await requestApi(CallSyncAPI.replace(":id", encodeURIComponent(call.id)), {
+            method: "POST",
+          }),
         ),
       ),
-    onSuccess: (updatedCall, call) => updateCallCaches(queryClient, updatedCall ?? call),
+    onSuccess: (updatedCall, call) => refreshCallCaches(queryClient, updatedCall ?? call),
   });
 }

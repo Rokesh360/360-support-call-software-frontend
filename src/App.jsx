@@ -7,12 +7,15 @@ import AdminLayout from "@/routes/AdminLayout";
 import HomePage from "@/components/pages/HomePage";
 import AdminHomePage from "@/components/pages/admin/AdminHomePage";
 import CallsRedirectPage from "@/components/pages/CallsRedirectPage";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const LoginPage = lazy(() => import("@/components/pages/LoginPage"));
 const AdminDashboardPage = lazy(() => import("@/components/pages/admin/AdminDashboardPage"));
 const AdminCallsPage = lazy(() => import("@/components/pages/admin/AdminCallsPage"));
 const AdminFailedCallsPage = lazy(() => import("@/components/pages/admin/AdminFailedCallsPage"));
 const AdminEmployeesPage = lazy(() => import("@/components/pages/admin/AdminEmployeesPage"));
+const AdminContactsPage = lazy(() => import("@/components/pages/admin/AdminContactsPage"));
 const AdminCallDiversionPage = lazy(() => import("@/components/pages/admin/AdminCallDiversionPage"));
 const EmployeeDashboardPage = lazy(() => import("@/components/pages/employee/EmployeeDashboardPage"));
 const AboutPage = lazy(() => import("@/components/pages/AboutPage"));
@@ -42,6 +45,7 @@ const App = () => (
               <Route element={<AdminCallsPage />} path="calls" />
               <Route element={<AdminFailedCallsPage />} path="failed-calls" />
               <Route element={<AdminEmployeesPage />} path="employees" />
+              <Route element={<AdminContactsPage />} path="contacts" />
               <Route element={<AdminCallDiversionPage />} path="call-diversion" />
             </Route>
           </Route>
@@ -63,6 +67,15 @@ const App = () => (
           <Route element={<Navigate replace to="/404" />} path="*" />
         </Routes>
       </Suspense>
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        draggable
+        theme="colored"
+      />
     </BrowserRouter>
   </QueryProvider>
 );

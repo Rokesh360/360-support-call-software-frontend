@@ -24,3 +24,7 @@ export const CallStatsAPI = `${CallsAPI}/stats`;
 export const FailedCallsAPI = `${CallsAPI}/failed`;
 export const CallDiversionAPI = "/call-diversion";
 export const ProductsAPI = "/products";
+export const ContactsAPI = "/contacts";
+export const ContactLookupAPI = `${ContactsAPI}/lookup`;
+export const ContactAPI = `${ContactsAPI}/:contact`;
+export const ContactCallsAPI = `${ContactAPI}/calls`;
