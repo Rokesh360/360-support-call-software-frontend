@@ -8,8 +8,8 @@ import CallDetailsModal from "./pages/admin/CallDetailsModal";
 import CallRecording from "./CallRecording";
 
 const TABLE_COLUMNS = [
-  { key: "customer", label: "Customer" },
-  { key: "agent", label: "Agent" },
+  { key: "from", label: "From" },
+  { key: "to", label: "To" },
   { key: "direction", label: "Direction" },
   { key: "status", label: "Status" },
   { key: "outcome", label: "Outcome" },
@@ -22,31 +22,45 @@ const TABLE_COLUMNS = [
 
 const DIRECTION_LABEL = { inbound: "Incoming", outbound: "Outgoing" };
 
-/** One row per Exotel call (SID): the newest log of each SID. */
+/** One row per call: its main-leg log. Every log stays in `logs` for the history modal. */
 function toLogRows(calls) {
-  return calls.flatMap((call) => {
+  return calls.map((call) => {
     const logs = Array.isArray(call.logs) ? call.logs : [];
-    const hasSid = logs.some((l) => l.call_sid);
-    const latestBySid = new Map();
+    const log =
+      call.latest_log && call.latest_log.id
+        ? call.latest_log
+        : [...logs].reverse().find((l) => (l.leg ?? "primary") === "primary") ?? {};
 
-    logs.forEach((log) => {
-      // the first "queued" log of a click-to-call has no SID; hide it once a SID log exists
-      if (!log.call_sid && hasSid) return;
-      const key = log.call_sid ?? `call-${call.id}`;
-      const current = latestBySid.get(key);
-      if (!current || log.id > current.id) latestBySid.set(key, log);
-    });
-
-    return [...latestBySid.values()].map((log) => ({
+    return {
       ...call,
       ...log,
-      id: call.id,          // parent id, used by the update/sync/recording APIs
+      id: call.id,
       log_id: log.id,
-      row_key: `log-${log.id}`,
+      row_key: `call-${call.id}`,
       parent: call,
-      logs: logs.filter((l) => (l.call_sid ?? null) === (log.call_sid ?? null)),
-    }));
+      logs,
+    };
   });
+}
+
+function PartyCell({ party, number }) {
+  if (!party) {
+    return (
+      <>
+        <strong>{number || "Unknown"}</strong>
+        <small className="tag-unsaved">Not saved</small>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <strong>{party.name}</strong>
+      <small>{number}</small>
+      {party.company ? <small>{party.company}</small> : null}
+      <small className={party.type === "contact" ? "tag-saved" : "tag-user"}>{party.label}</small>
+    </>
+  );
 }
 
 export default function CallTable({ calls: rows }) {
@@ -68,8 +82,12 @@ export default function CallTable({ calls: rows }) {
       <DataTable columns={TABLE_COLUMNS}>
         {logRows.map((c) => (
           <tr key={c.row_key}>
-            <td><strong>{c.customer_name || c.customer_number || "Unknown caller"}</strong></td>
-            <td>{c.agent?.name || c.agent_number || "—"}</td>
+            <td>
+              <PartyCell party={c.from_party} number={c.from_number} />
+            </td>
+            <td>
+              <PartyCell party={c.to_party} number={c.to_number} />
+            </td>
             <td>
               <span className={`direction-label direction-${c.direction ?? ""}`}>
                 {DIRECTION_LABEL[c.direction] ?? "—"}

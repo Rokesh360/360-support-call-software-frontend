@@ -18,7 +18,7 @@ call recordings, and call diversion. Application source is under `src/`; routes 
 
 ```bash
 npm install
-cp .env.example .env   # optional, defaults work for local development
+cp .env.example .env   # set VITE_BACKEND_ORIGIN to your Laravel backend
 npm run dev            # http://localhost:3000
 npm run build          # production build in dist/
 ```
@@ -27,8 +27,8 @@ npm run build          # production build in dist/
 
 The browser calls the Laravel API directly using the paths in `src/lib/API.js`,
 relative to `VITE_API_URL` (default `/api`). In development, Vite proxies
-`/api/*` to `VITE_BACKEND_ORIGIN` (default `http://127.0.0.1:8000`), so no CORS
-setup is needed. In production, either serve the app behind a reverse proxy that
+`/api/*` to the required `VITE_BACKEND_ORIGIN` from `.env`, so no CORS setup is
+needed. In production, either serve the app behind a reverse proxy that
 forwards `/api` to Laravel, or set `VITE_API_URL` to the full API URL and enable
 CORS on the backend.
 

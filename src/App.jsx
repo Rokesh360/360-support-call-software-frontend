@@ -9,6 +9,7 @@ import AdminHomePage from "@/components/pages/admin/AdminHomePage";
 import CallsRedirectPage from "@/components/pages/CallsRedirectPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import CallScreenTest from "./components/pages/admin/Contact/CallScreenTest";
 
 const LoginPage = lazy(() => import("@/components/pages/LoginPage"));
 const AdminDashboardPage = lazy(() => import("@/components/pages/admin/AdminDashboardPage"));
@@ -47,6 +48,10 @@ const App = () => (
               <Route element={<AdminEmployeesPage />} path="employees" />
               <Route element={<AdminContactsPage />} path="contacts" />
               <Route element={<AdminCallDiversionPage />} path="call-diversion" />
+              <Route
+                path="/admin/call-screen-test"
+                element={<CallScreenTest />}
+              />
             </Route>
           </Route>
 

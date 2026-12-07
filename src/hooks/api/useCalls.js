@@ -25,7 +25,7 @@ export function mapCall(call) {
     created_at: call.created_at,
     latest_log: log,
     logs: Array.isArray(call.logs) ? call.logs : [],
-    customer_name: call.customer_name ?? call.customer?.name ?? null,
+    customer_name: call.customer_name ?? call.contact?.name ?? call.customer?.name ?? null,
   };
 }
 
@@ -79,12 +79,17 @@ export function useCallStats(enabled = true) {
   });
 }
 
-export function useCall(id, enabled = true) {
+const LIVE = new Set(["queued", "ringing", "in-progress"]);
+
+export function useCall(id, enabled = true, { poll = false } = {}) {
   return useQuery({
     queryKey: queryKeys.call(id),
     queryFn: async () =>
       mapCall(unwrap(await requestApi(CallAPI.replace(":id", encodeURIComponent(id))))),
     enabled: Boolean(id) && enabled,
+    refetchInterval: poll
+      ? (query) => (LIVE.has(query.state.data?.status) ? 3000 : false)
+      : false,
   });
 }
 
