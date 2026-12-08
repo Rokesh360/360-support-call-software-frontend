@@ -17,37 +17,97 @@ const COLUMNS = [
   { key: "action", label: "" },
 ];
 
+function normalizePhone(value) {
+  return String(value ?? "").replace(/\D/g, "").replace(/^0+/, "");
+}
+
 export default function EmployeeCallsTable({ calls, onEdit }) {
   return (
     <DataTable columns={COLUMNS}>
-      {calls.map((call) => (
-        <tr key={call.id}>
-          <td>
-            <strong>{call.customer_name || call.customer_number || "Unknown caller"}</strong>
-            {call.customer_name && call.customer_number ? <small>{call.customer_number}</small> : null}
-          </td>
-          <td className="direction-label">{call.direction ?? "—"}</td>
-          <td>
-            <span className={`badge badge-${call.display_status ?? call.status}`}>
-              {call.display_status ?? call.status ?? "unknown"}
-            </span>
-          </td>
-          <td>{DISPOSITIONS[call.disposition] ?? (call.status === "completed" ? "Pending" : "—")}</td>
-          <td className="reason-cell" title={call.disposition_reason ?? ""}>
-            {call.disposition_reason || "—"}
-          </td>
-          <td>{formatDuration(call.conversation_duration)}</td>
-          <td>{formatDate(call.started_at ?? call.created_at)}</td>
-          <td><CallRecording call={call} endpoint={`${EmployeeCallsAPI}/:id/recording`} /></td>
-          <td>
-            {call.status === "completed" ? (
-              <Button className="table-action" onClick={() => onEdit(call)} type="button">
-                {call.disposition ? "Edit" : "Update"}
-              </Button>
-            ) : null}
-          </td>
-        </tr>
-      ))}
+      {calls.map((call) => {
+        const log = call.latest_log ?? call.logs?.[0] ?? {};
+        const status = call.status ?? log.status;
+        const displayStatus = call.display_status ?? log.display_status ?? status;
+        const direction = call.direction ?? log.direction;
+        const disposition = call.disposition ?? log.disposition;
+        const isResolved = disposition === "resolved";
+        const dispositionReason =
+          call.disposition_reason ?? log.disposition_reason;
+        const conversationDuration =
+          call.conversation_duration ??
+          call.display_duration ??
+          log.conversation_duration ??
+          log.display_duration ??
+          log.duration;
+        const employeePhone = normalizePhone(call.user?.phone);
+        const customerIsEmployee =
+          employeePhone &&
+          normalizePhone(call.customer_number) === employeePhone;
+        const alternateCustomerNumber = customerIsEmployee
+          ? [call.from_number, call.to_number].find(
+              (number) => normalizePhone(number) !== employeePhone
+            )
+          : null;
+        const customerName =
+          call.user?.name &&
+          call.customer_name?.trim().toLowerCase() ===
+            call.user.name.trim().toLowerCase()
+            ? null
+            : call.customer_name;
+        const customerNumber =
+          customerIsEmployee
+            ? alternateCustomerNumber ?? null
+            : call.customer_number;
+        const normalizedCall = {
+          ...call,
+          customer_name: customerName,
+          customer_number: customerNumber,
+          status,
+          display_status: displayStatus,
+          direction,
+          disposition,
+          disposition_reason: dispositionReason,
+          conversation_duration: conversationDuration,
+          started_at: call.started_at ?? log.started_at,
+          recording_url: call.recording_url ?? log.recording_url,
+        };
+
+        return (
+          <tr key={call.id}>
+            <td>
+              <strong>{customerName || customerNumber || "Unknown caller"}</strong>
+              {customerName && customerNumber ? <small>{customerNumber}</small> : null}
+            </td>
+            <td className="direction-label">{direction ?? "—"}</td>
+            <td>
+              <span className={`badge badge-${displayStatus}`}>
+                {displayStatus ?? "unknown"}
+              </span>
+            </td>
+            <td>
+              {isResolved ? (
+                <span className="resolved">Resolved</span>
+              ) : (
+                DISPOSITIONS[disposition] ??
+                (status === "completed" ? "Pending" : "—")
+              )}
+            </td>
+            <td className="reason-cell" title={dispositionReason ?? ""}>
+              {dispositionReason || "—"}
+            </td>
+            <td>{formatDuration(conversationDuration)}</td>
+            <td>{formatDate(call.started_at ?? log.started_at ?? call.created_at)}</td>
+            <td><CallRecording call={normalizedCall} endpoint={`${EmployeeCallsAPI}/:id/recording`} /></td>
+            <td>
+              {status === "completed" && !isResolved ? (
+                <Button className="table-action" onClick={() => onEdit(normalizedCall)} type="button">
+                  {disposition ? "Edit" : "Update"}
+                </Button>
+              ) : null}
+            </td>
+          </tr>
+        );
+      })}
     </DataTable>
   );
 }

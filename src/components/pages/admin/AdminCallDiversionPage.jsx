@@ -2,6 +2,7 @@
 import { Field, Form, Formik } from "formik";
 import { Label } from "reactstrap";
 import { Select } from "antd";
+import { toast } from "react-toastify";
 
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -76,10 +77,23 @@ const AdminCallDiversionPage = () => {
     }));
 
   function save(values) {
-    saveMutation.mutate({
-      [enabledKey]: values.enabled,
-      [forwardKey]: values.forwardTo.trim(),
-    });
+    saveMutation.mutate(
+      {
+        [enabledKey]: values.enabled,
+        [forwardKey]: values.forwardTo.trim(),
+      },
+      {
+        onSuccess: (data) =>
+          toast.success(
+            data?.message ?? "Call diversion settings saved."
+          ),
+        onError: (error) =>
+          toast.error(
+            error.message ||
+              "Failed to save call diversion settings."
+          ),
+      }
+    );
   }
 
   return (
@@ -204,20 +218,9 @@ const AdminCallDiversionPage = () => {
                   </p>
                 ) : null}
 
-                {diversionQuery.error || saveMutation.error ? (
+                {diversionQuery.error ? (
                   <p className="inline-error" role="alert">
-                    {
-                      (
-                        saveMutation.error ??
-                        diversionQuery.error
-                      ).message
-                    }
-                  </p>
-                ) : null}
-
-                {saveMutation.isSuccess ? (
-                  <p className="inline-success" role="status">
-                    Call diversion settings saved.
+                    {diversionQuery.error.message}
                   </p>
                 ) : null}
 
