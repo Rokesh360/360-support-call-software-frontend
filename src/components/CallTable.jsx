@@ -104,7 +104,12 @@ export default function CallTable({ calls: rows }) {
               </span>
             </td>
             <td>{OUTCOMES[c.disposition] ?? "—"}</td>
-            <td className="reason-cell" title={c.disposition_reason ?? ""}>{c.disposition_reason || "—"}</td>
+            <td
+              className="reason-cell"
+              title={c.status === "completed" ? c.disposition_reason ?? "" : ""}
+            >
+              {c.status === "completed" ? c.disposition_reason || "—" : "—"}
+            </td>
             <td>{c.display_duration != null ? fmtSeconds(c.display_duration) : "—"}</td>
             <td>
               {/* ?log= makes the backend stream this row's own recording */}

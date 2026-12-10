@@ -1,18 +1,40 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import CallScreen from "../Contact/CallScreen";
+
+const createTestCall = () => ({
+  id: 1,
+  call_sid: "TEST_CALL_SID",
+  customer_name: "Test Customer",
+  customer_number: "+919876543210",
+  status: "in-progress",
+  answered_at: new Date().toISOString(),
+  display_duration: 0,
+  conversation_duration: 0,
+});
 
 export default function CallScreenTest() {
   const [showCall, setShowCall] = useState(true);
+  const [testCall, setTestCall] = useState(createTestCall);
 
-  const testCall = {
-    id: 1,
-    call_sid: "TEST_CALL_SID",
-    customer_name: "Test Customer",
-    customer_number: "+919876543210",
-    status: "in-progress",
-    answered_at: new Date().toISOString(),
-    display_duration: 0,
-    conversation_duration: 0,
+  useEffect(() => {
+    if (!showCall || testCall.status !== "in-progress") return;
+
+    const timer = setTimeout(() => {
+      setTestCall((prev) => ({
+        ...prev,
+        status: "completed",
+        display_duration: 30,
+        conversation_duration: 30,
+      }));
+    }, 30000);
+
+    return () => clearTimeout(timer);
+  }, [showCall, testCall.status]);
+
+  const openCall = () => {
+    setTestCall(createTestCall());
+    setShowCall(true);
   };
 
   return (
@@ -22,7 +44,7 @@ export default function CallScreenTest() {
       <button
         type="button"
         className="btn btn-primary"
-        onClick={() => setShowCall(true)}
+        onClick={openCall}
       >
         Open Call Screen
       </button>
@@ -30,6 +52,7 @@ export default function CallScreenTest() {
       {showCall && (
         <CallScreen
           call={testCall}
+          testMode
           onClose={() => setShowCall(false)}
         />
       )}

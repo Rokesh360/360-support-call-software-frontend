@@ -1,10 +1,11 @@
+import NotFound from "@/assets/images/404.jpg";
 
 const NotFoundPage = () => (
   <main className="nf-page">
     <div className="nf-content">
       <div className="nf-visual">
         <img
-          src="/assets/images/404.jpg"
+          src={NotFound}
           alt="Page not found"
           width={300}
         />

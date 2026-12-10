@@ -53,6 +53,7 @@ export default function CallDetailsModal({
     details.status ??
     details.new_status ??
     "unknown";
+  const isCompleted = details.display_status === "completed";
 
 
   const handleDisposition = (value) => {
@@ -204,42 +205,46 @@ export default function CallDetailsModal({
           </div>
         ) : null}
 
-        <label className="form-field">
-          <span>Disposition</span>
+        {isCompleted ? (
+          <>
+            <label className="form-field">
+              <span>Disposition</span>
 
-          {details.disposition === "resolved" ? (
-            <span className="resolved">
-              {OUTCOMES.resolved}
-            </span>
-          ) : (
-            <Input
-              type="select"
-              key={`disp-${details.id}-${details.disposition ?? ""}`}
-              defaultValue={details.disposition ?? ""}
-              onChange={(e) => handleDisposition(e.target.value)}
-            >
-              <option value="">Select outcome</option>
+              {details.disposition === "resolved" ? (
+                <span className="resolved">
+                  {OUTCOMES.resolved}
+                </span>
+              ) : (
+                <Input
+                  type="select"
+                  key={`disp-${details.id}-${details.disposition ?? ""}`}
+                  defaultValue={details.disposition ?? ""}
+                  onChange={(e) => handleDisposition(e.target.value)}
+                >
+                  <option value="">Select outcome</option>
 
-              {Object.entries(OUTCOMES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Input>
-          )}
-        </label>
+                  {Object.entries(OUTCOMES).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </Input>
+              )}
+            </label>
 
-        <label className="form-field">
-          <span>Disposition reason</span>
+            <label className="form-field">
+              <span>Disposition reason</span>
 
-          <Input
-            type="textarea"
-            key={`reason-${details.id}-${details.disposition_reason ?? ""}`}
-            defaultValue={details.disposition_reason ?? ""}
-            placeholder="Add reason for this disposition"
-            onBlur={(e) => handleReason(e.target.value)}
-          />
-        </label>
+              <Input
+                type="textarea"
+                key={`reason-${details.id}-${details.disposition_reason ?? ""}`}
+                defaultValue={details.disposition_reason ?? ""}
+                placeholder="Add reason for this disposition"
+                onBlur={(e) => handleReason(e.target.value)}
+              />
+            </label>
+          </>
+        ) : null}
 
         {updateCall.error ? (
           <p
@@ -252,7 +257,7 @@ export default function CallDetailsModal({
         ) : null}
 
         <div className="modal-footer">
-          {details.call_sid ? (
+          {isCompleted && details.call_sid ? (
             <Button
               className="button button-secondary"
               disabled={syncCall.isPending}

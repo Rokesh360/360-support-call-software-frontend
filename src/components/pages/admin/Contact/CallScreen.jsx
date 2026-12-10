@@ -71,10 +71,17 @@ function Ctl({ label, icon, active, danger, disabled, onClick, title }) {
   );
 }
 
-export default function CallScreen({ call: initial, onClose, phone = null }) {
-  const callQuery = useCall(initial.id, true, { poll: true });
+export default function CallScreen({
+  call: initial,
+  onClose,
+  phone = null,
+  testMode = false,
+}) {
+  const callQuery = useCall(initial.id, !testMode, {
+    poll: !testMode,
+  });
   const syncCall = useSyncCall();
-  const call = callQuery.data ?? initial;
+  const call = testMode ? initial : callQuery.data ?? initial;
   const status = call.status ?? "queued";
 
   const ringing = RINGING.has(status);
@@ -105,6 +112,17 @@ export default function CallScreen({ call: initial, onClose, phone = null }) {
     const t = setInterval(() => syncRef.current.mutate(call), 5000);
     return () => clearInterval(t);
   }, [live, call.call_sid]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (testMode || !live || !call.call_sid) return;
+
+    const t = setInterval(
+      () => syncRef.current.mutate(call),
+      5000
+    );
+
+    return () => clearInterval(t);
+  }, [testMode, live, call.call_sid]);
 
   const audio = useCallAudio({ stream: phone?.remoteStream ?? null, enabled: connected });
   const micLevel = useLevel(phone?.localStream ?? null, connected && !muted);

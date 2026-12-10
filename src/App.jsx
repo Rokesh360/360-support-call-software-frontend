@@ -33,7 +33,7 @@ const RouteLoading = () => (
 
 const App = () => (
   <QueryProvider>
-    <BrowserRouter>
+    <BrowserRouter basename="/360-support-call-software">
       <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route element={<HomePage />} index />

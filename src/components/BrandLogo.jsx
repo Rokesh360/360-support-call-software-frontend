@@ -1,3 +1,5 @@
+import logo from "@/assets/images/360degreeinfo.webp";
+
 export default function BrandLogo() {
   return (
     <img
@@ -5,7 +7,7 @@ export default function BrandLogo() {
       className="brand-logo"
       height={57}
       fetchPriority="high"
-      src="/assets/images/360degreeinfo.webp"
+      src={logo}
       width={115}
     />
   );

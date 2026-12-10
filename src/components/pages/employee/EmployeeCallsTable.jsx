@@ -92,14 +92,17 @@ export default function EmployeeCallsTable({ calls, onEdit }) {
                 (status === "completed" ? "Pending" : "—")
               )}
             </td>
-            <td className="reason-cell" title={dispositionReason ?? ""}>
-              {dispositionReason || "—"}
+            <td
+              className="reason-cell"
+              title={status === "completed" ? dispositionReason ?? "" : ""}
+            >
+              {status === "completed" ? dispositionReason || "—" : "—"}
             </td>
             <td>{formatDuration(conversationDuration)}</td>
             <td>{formatDate(call.started_at ?? log.started_at ?? call.created_at)}</td>
             <td><CallRecording call={normalizedCall} endpoint={`${EmployeeCallsAPI}/:id/recording`} /></td>
             <td>
-              {status === "completed" && !isResolved ? (
+              {displayStatus === "completed" && !isResolved ? (
                 <Button className="table-action" onClick={() => onEdit(normalizedCall)} type="button">
                   {disposition ? "Edit" : "Update"}
                 </Button>
