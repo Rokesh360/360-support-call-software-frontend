@@ -776,6 +776,27 @@ a {
   color: var(--accent);
 }
 
+.party-number-button {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #315ea8;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.party-number-button:hover,
+.party-number-button:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .detail-row td {
   padding: 15px 20px;
   background: #fafbfd;

@@ -13,7 +13,10 @@ function normalizeUser(value) {
     throw new Error("The authentication API returned an invalid administrator profile.");
   }
 
-  return user;
+  return {
+    ...user,
+    exotel_caller_id: value?.exotel_caller_id ?? value?.data?.exotel_caller_id ?? null,
+  };
 }
 
 export function useAdminAuth() {

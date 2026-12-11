@@ -205,46 +205,42 @@ export default function CallDetailsModal({
           </div>
         ) : null}
 
-        {isCompleted ? (
-          <>
-            <label className="form-field">
-              <span>Disposition</span>
+        <label className="form-field">
+          <span>Disposition</span>
 
-              {details.disposition === "resolved" ? (
-                <span className="resolved">
-                  {OUTCOMES.resolved}
-                </span>
-              ) : (
-                <Input
-                  type="select"
-                  key={`disp-${details.id}-${details.disposition ?? ""}`}
-                  defaultValue={details.disposition ?? ""}
-                  onChange={(e) => handleDisposition(e.target.value)}
-                >
-                  <option value="">Select outcome</option>
+          {details.disposition === "resolved" ? (
+            <span className="resolved">
+              {OUTCOMES.resolved}
+            </span>
+          ) : (
+            <Input
+              type="select"
+              key={`disp-${details.id}-${details.disposition ?? ""}`}
+              defaultValue={details.disposition ?? ""}
+              onChange={(e) => handleDisposition(e.target.value)}
+            >
+              <option value="">Select outcome</option>
 
-                  {Object.entries(OUTCOMES).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Input>
-              )}
-            </label>
+              {Object.entries(OUTCOMES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Input>
+          )}
+        </label>
 
-            <label className="form-field">
-              <span>Disposition reason</span>
+        <label className="form-field">
+          <span>Disposition reason</span>
 
-              <Input
-                type="textarea"
-                key={`reason-${details.id}-${details.disposition_reason ?? ""}`}
-                defaultValue={details.disposition_reason ?? ""}
-                placeholder="Add reason for this disposition"
-                onBlur={(e) => handleReason(e.target.value)}
-              />
-            </label>
-          </>
-        ) : null}
+          <Input
+            type="textarea"
+            key={`reason-${details.id}-${details.disposition_reason ?? ""}`}
+            defaultValue={details.disposition_reason ?? ""}
+            placeholder="Add reason for this disposition"
+            onBlur={(e) => handleReason(e.target.value)}
+          />
+        </label>
 
         {updateCall.error ? (
           <p

@@ -3,13 +3,74 @@ import { Field, Form, Formik } from "formik";
 import { Input } from "reactstrap";
 import Button from "@/components/ui/Button";
 import CallScreen from "./pages/admin/Contact/CallScreen";
+import { toast } from "react-toastify";
 import { useStartCall } from "@/hooks/api/useCalls";
 import FieldError from "@/components/ui/FieldError";
 import { isValidPhoneNumber } from "@/lib/validations";
 
-export default function Dialer() {
+function normalizePhone(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+export default function Dialer({
+  selectedNumber = "",
+  selection = 0,
+  defaultPhone = "",
+  ownPhone = "",
+  exotelPhone = "",
+}) {
   const startCallMutation = useStartCall();
   const [activeCall, setActiveCall] = useState(null);
+  const formikRef = useRef(null);
+
+  useEffect(() => {
+    if (!selectedNumber || selection <= 0 || !formikRef.current) return;
+
+    const form = formikRef.current;
+    const customerNumber = String(selectedNumber).trim();
+    const agentNumber = form.values.agent_number.trim();
+
+    form.setFieldValue("customer_number", customerNumber);
+    form.setFieldTouched("customer_number", false, false);
+
+    if (!agentNumber) {
+      form.setFieldTouched("agent_number", true, false);
+      window.alert("Set your phone number before placing a call.");
+      return;
+    }
+
+    if (!isValidPhoneNumber(agentNumber) || !isValidPhoneNumber(customerNumber)) {
+      form.setFieldTouched("agent_number", true, false);
+      form.setFieldTouched("customer_number", true, false);
+      return;
+    }
+
+    if (normalizePhone(agentNumber) === normalizePhone(customerNumber)) {
+      window.alert("You cannot place a call from your phone number to the same number.");
+      return;
+    }
+
+    startCallMutation.mutate({
+      agent_number: agentNumber,
+      customer_number: customerNumber,
+    }, {
+      onSuccess: (call) => {
+        setActiveCall({
+          ...call,
+          customer_number: call?.customer_number ?? customerNumber,
+          customer_name: call?.customer_name ?? null,
+        });
+      },
+    });
+  }, [selectedNumber, selection]);
+
+  useEffect(() => {
+    if (startCallMutation.error) {
+      toast.error(startCallMutation.error.message);
+    }
+  }, [startCallMutation.error]);
+
+  const agentPhone = exotelPhone || ownPhone || defaultPhone || "";
 
   function validate(values) {
     const errors = {};
@@ -20,6 +81,13 @@ export default function Dialer() {
       const value = values[field].trim();
       if (!value) errors[field] = `${label} is required.`;
       else if (!isValidPhoneNumber(value)) errors[field] = "Enter a valid phone number.";
+    }
+    if (
+      values.agent_number.trim() &&
+      values.customer_number.trim() &&
+      normalizePhone(values.agent_number) === normalizePhone(values.customer_number)
+    ) {
+      errors.customer_number = "Your phone number cannot be the customer number.";
     }
     return errors;
   }
@@ -51,7 +119,9 @@ export default function Dialer() {
   return (
     <>
       <Formik
-        initialValues={{ agent_number: "", customer_number: "", customer_name: "" }}
+        innerRef={formikRef}
+        initialValues={{ agent_number: agentPhone, customer_number: "", customer_name: "" }}
+        enableReinitialize
         onSubmit={submit}
         validate={validate}
       >
@@ -69,7 +139,8 @@ export default function Dialer() {
                 aria-invalid={Boolean(touched.agent_number && errors.agent_number)}
                 id="agent-number"
                 name="agent_number"
-                placeholder="+91 98xxxxxxxx"
+                readOnly={Boolean(agentPhone)}
+                placeholder={agentPhone ? "" : "+91 98xxxxxxxx"}
                 className={touched.agent_number && errors.agent_number ? "is-invalid" : ""}
                 type="tel"
               />
@@ -96,10 +167,6 @@ export default function Dialer() {
               Customer name (optional)
               <Field as={Input} name="customer_name" />
             </label>
-
-            {startCallMutation.error ? (
-              <p role="alert" className="error">{startCallMutation.error.message}</p>
-            ) : null}
 
             <Button
               className="button button-primary"

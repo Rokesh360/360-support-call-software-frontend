@@ -15,12 +15,30 @@ const AdminDashboardPage = () => {
   const diversionData = diversion?.call_diversion ?? diversion?.diversion ?? diversion;
   const diversionEnabled = Boolean(diversionData?.enabled ?? diversionData?.is_enabled);
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+
+    if (hour >= 5 && hour < 12) {
+      return "Good Morning";
+    }
+
+    if (hour >= 12 && hour < 17) {
+      return "Good Afternoon";
+    }
+
+    if (hour >= 17 && hour < 21) {
+      return "Good Evening";
+    }
+
+    return "Good Night";
+  };
+
   return (
     <main className="admin-page">
       <div className="page-heading">
         <div>
           <p className="eyebrow">OVERVIEW</p>
-          <h1>Good day, Admin</h1>
+          <h1>{getGreeting()}, Admin</h1>
           <p className="page-description">Monitor support calls and manage your call operations.</p>
         </div>
         <Link className="button button-primary" to="/admin/calls">
@@ -42,6 +60,14 @@ const AdminDashboardPage = () => {
           <p>Incoming calls</p>
           <strong>{stats?.inbound ?? "—"}</strong>
           <span className="stat-caption">Customer-initiated calls</span>
+        </article>
+        <article className="stat-card">
+          <span className="stat-icon stat-icon-purple">
+            <PhoneOutlined />
+          </span>
+          <p>Outgoing calls</p>
+          <strong>{stats?.outbound ?? "—"}</strong>
+          <span className="stat-caption">Agent-initiated calls</span>
         </article>
         <article className="stat-card">
           <span className="stat-icon stat-icon-orange"><ClockCircleOutlined /></span>

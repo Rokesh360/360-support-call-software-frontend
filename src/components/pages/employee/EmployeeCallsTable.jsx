@@ -102,11 +102,11 @@ export default function EmployeeCallsTable({ calls, onEdit }) {
             <td>{formatDate(call.started_at ?? log.started_at ?? call.created_at)}</td>
             <td><CallRecording call={normalizedCall} endpoint={`${EmployeeCallsAPI}/:id/recording`} /></td>
             <td>
-              {displayStatus === "completed" && !isResolved ? (
+              {!isResolved && (
                 <Button className="table-action" onClick={() => onEdit(normalizedCall)} type="button">
                   {disposition ? "Edit" : "Update"}
                 </Button>
-              ) : null}
+              )}
             </td>
           </tr>
         );

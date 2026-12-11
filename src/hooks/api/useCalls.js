@@ -66,15 +66,31 @@ export function useCalls({
 export function useCallStats(enabled = true) {
   return useQuery({
     queryKey: queryKeys.callStats,
+
     queryFn: async () => {
       const payload = await requestApi(CallStatsAPI);
-      const stats = unwrap(payload);
-      const keys = ["total", "inbound", "active", "failed"];
-      if (!stats || typeof stats !== "object" || keys.some((key) => !Number.isFinite(stats[key]))) {
-        throw new ApiError("The call statistics API returned an unexpected response.", 502, payload);
+
+      const stats = payload?.original ?? payload?.data ?? payload;
+
+      const keys = ["total", "inbound", "outbound", "active", "failed"];
+
+      if (
+        !stats ||
+        typeof stats !== "object" ||
+        keys.some((key) => !Number.isFinite(Number(stats[key])))
+      ) {
+        throw new ApiError(
+          "The call statistics API returned an unexpected response.",
+          502,
+          payload
+        );
       }
-      return stats;
+
+      return Object.fromEntries(
+        keys.map((key) => [key, Number(stats[key])])
+      );
     },
+
     enabled,
   });
 }

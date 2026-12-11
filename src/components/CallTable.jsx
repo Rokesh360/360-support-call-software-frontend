@@ -43,11 +43,25 @@ function toLogRows(calls) {
   });
 }
 
-function PartyCell({ party, number }) {
+function PartyCell({ party, number, onSelectNumber }) {
+  const displayNumber = String(number ?? "").trim();
+  const digits = displayNumber.replace(/\D/g, "");
+  const validDisplayNumber = digits && !/^0+$/.test(digits) ? displayNumber : "";
+  const NumberButton = validDisplayNumber ? (
+    <Button
+      className="party-number-button"
+      onClick={() => onSelectNumber(validDisplayNumber)}
+      title="Select this number in the dialer"
+      type="button"
+    >
+      {validDisplayNumber}
+    </Button>
+  ) : null;
+
   if (!party) {
     return (
       <>
-        <strong>{number || "Unknown"}</strong>
+        {NumberButton ?? <strong>Unknown</strong>}
         <small className="tag-unsaved">Not saved</small>
       </>
     );
@@ -56,14 +70,14 @@ function PartyCell({ party, number }) {
   return (
     <>
       <strong>{party.name}</strong>
-      <small>{number}</small>
+      {NumberButton}
       {party.company ? <small>{party.company}</small> : null}
       <small className={party.type === "contact" ? "tag-saved" : "tag-user"}>{party.label}</small>
     </>
   );
 }
 
-export default function CallTable({ calls: rows }) {
+export default function CallTable({ calls: rows, onSelectNumber = () => {} }) {
   const calls = Array.isArray(rows) ? rows : [];
   const [openKey, setOpenKey] = useState(null);
   const updateCall = useUpdateCall();
@@ -83,10 +97,10 @@ export default function CallTable({ calls: rows }) {
         {logRows.map((c) => (
           <tr key={c.row_key}>
             <td>
-              <PartyCell party={c.from_party} number={c.from_number} />
+              <PartyCell party={c.from_party} number={c.from_number} onSelectNumber={onSelectNumber} />
             </td>
             <td>
-              <PartyCell party={c.to_party} number={c.to_number} />
+              <PartyCell party={c.to_party} number={c.to_number} onSelectNumber={onSelectNumber} />
             </td>
             <td>
               <span className={`direction-label direction-${c.direction ?? ""}`}>
