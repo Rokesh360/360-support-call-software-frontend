@@ -1,10 +1,14 @@
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Input } from "reactstrap";
 import { CallRecordingAPI } from "@/lib/API";
 import { toast } from "react-toastify";
-import { OUTCOMES, fmtSeconds, fmtTime } from "../callFormat/callFormat";
+import {
+  OUTCOMES,
+  fmtSeconds,
+  fmtTime,
+} from "../callFormat/callFormat";
 import CallRecording from "@/components/CallRecording";
 
 function Row({ label, children }) {
@@ -22,21 +26,13 @@ export default function CallDetailsModal({
   onClose,
   updateCall,
   syncCall,
+  employees = [],
+  employeesError = null,
 }) {
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-
-    document.addEventListener("keydown", onKey);
-
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  // Use the selected log instead of the parent's latest log.
+  // Selected call log
   const log = selectedLog ?? call.latest_log ?? call;
 
-  // Merge parent details and selected log details.
+  // Merge parent call and selected log details
   const details = {
     ...call,
     ...log,
@@ -46,6 +42,13 @@ export default function CallDetailsModal({
     agent: call.agent,
   };
 
+  const [escalatedToUserId, setEscalatedToUserId] = useState(
+    String(details.escalated_to_user_id ?? "")
+  );
+
+  const [selectedDisposition, setSelectedDisposition] =
+    useState(details.disposition ?? "");
+
   const raw = details.payload ?? details.raw_payload ?? {};
 
   const status =
@@ -53,70 +56,182 @@ export default function CallDetailsModal({
     details.status ??
     details.new_status ??
     "unknown";
-  const isCompleted = details.display_status === "completed";
 
+  const isCompleted = status === "completed";
 
+  // Close modal when Escape is pressed
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  // Update local state when call details change.
+  // This does not trigger any API.
+  useEffect(() => {
+    setSelectedDisposition(details.disposition ?? "");
+
+    setEscalatedToUserId(
+      String(details.escalated_to_user_id ?? "")
+    );
+  }, [
+    call.id,
+    log.id,
+    details.disposition,
+    details.escalated_to_user_id,
+  ]);
+
+  // Update call disposition
   const handleDisposition = (value) => {
+    const previousDisposition = selectedDisposition;
+
+    setSelectedDisposition(value);
+
+    // Wait until an employee is selected
+    if (value === "escalated") {
+      return;
+    }
+
     updateCall.mutate(
       {
         call,
         patch: {
           disposition: value || null,
+          escalated_to_user_id: null,
         },
       },
       {
         onSuccess: () => {
-          toast.success("Call disposition updated successfully!");
+          setEscalatedToUserId("");
+
+          toast.success(
+            "Call disposition updated successfully!"
+          );
         },
         onError: (error) => {
+          setSelectedDisposition(previousDisposition);
+
           toast.error(
-            error.message || "Failed to update call disposition."
+            error.message ||
+              "Failed to update call disposition."
           );
         },
       }
     );
   };
 
-  const handleReason = (value) => {
-    if (value !== (details.disposition_reason ?? "")) {
-      updateCall.mutate(
-        {
-          call,
-          patch: {
-            disposition_reason: value,
-          },
-        },
-        {
-          onSuccess: () => {
-            toast.success("Disposition reason updated successfully!");
-          },
-          onError: (error) => {
-            toast.error(
-              error.message || "Failed to update disposition reason."
-            );
-          },
-        }
-      );
+  // Escalate call to selected employee
+  const handleEscalation = (value) => {
+    if (!value || updateCall.isPending) {
+      return;
     }
+
+    const userId = Number(value);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      toast.error("Invalid employee selected.");
+      return;
+    }
+
+    updateCall.mutate(
+      {
+        call,
+        patch: {
+          disposition: "escalated",
+          escalated_to_user_id: userId,
+        },
+      },
+      {
+        onSuccess: () => {
+          setEscalatedToUserId(String(userId));
+          setSelectedDisposition("escalated");
+
+          toast.success("Call escalated successfully!");
+        },
+        onError: (error) => {
+          toast.error(
+            error.message || "Failed to escalate call."
+          );
+        },
+      }
+    );
   };
 
+  // Update disposition reason
+  const handleReason = (value) => {
+    if (value === (details.disposition_reason ?? "")) {
+      return;
+    }
+
+    updateCall.mutate(
+      {
+        call,
+        patch: {
+          disposition_reason: value,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            "Disposition reason updated successfully!"
+          );
+        },
+        onError: (error) => {
+          toast.error(
+            error.message ||
+              "Failed to update disposition reason."
+          );
+        },
+      }
+    );
+  };
+
+  // Exotel sync API is triggered ONLY by button click
   const handleSync = () => {
+    if (
+      syncCall.isPending ||
+      !call.id ||
+      !details.call_sid
+    ) {
+      return;
+    }
+
     syncCall.mutate(call, {
-      onSuccess: () => toast.success("Exotel status synced successfully!"),
-      onError: (error) =>
-        toast.error(error.message || "Failed to sync Exotel status."),
+      onSuccess: () => {
+        toast.success(
+          "Exotel status synced successfully!"
+        );
+      },
+      onError: (error) => {
+        toast.error(
+          error.message ||
+            "Failed to sync Exotel status."
+        );
+      },
     });
   };
 
   return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+    >
       <div
         aria-labelledby="call-modal-title"
         aria-modal="true"
         className="modal"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
         role="dialog"
       >
+        {/* Modal header */}
         <div className="modal-header">
           <div>
             <h2 id="call-modal-title">
@@ -140,6 +255,7 @@ export default function CallDetailsModal({
           </Button>
         </div>
 
+        {/* Call details */}
         <dl className="detail-grid">
           <Row label="Direction">
             {details.direction === "inbound"
@@ -190,13 +306,18 @@ export default function CallDetailsModal({
           </Row>
 
           <Row label="Price">
-            {raw.Price != null ? `₹${raw.Price}` : null}
+            {raw.Price != null
+              ? `₹${raw.Price}`
+              : null}
           </Row>
         </dl>
 
+        {/* Call recording */}
         {details.recording_url ? (
           <div className="detail-block">
-            <span className="detail-label">Recording</span>
+            <span className="detail-label">
+              Recording
+            </span>
 
             <CallRecording
               call={details}
@@ -205,6 +326,7 @@ export default function CallDetailsModal({
           </div>
         ) : null}
 
+        {/* Disposition */}
         <label className="form-field">
           <span>Disposition</span>
 
@@ -215,33 +337,87 @@ export default function CallDetailsModal({
           ) : (
             <Input
               type="select"
-              key={`disp-${details.id}-${details.disposition ?? ""}`}
-              defaultValue={details.disposition ?? ""}
-              onChange={(e) => handleDisposition(e.target.value)}
+              value={selectedDisposition}
+              disabled={updateCall.isPending}
+              onChange={(event) =>
+                handleDisposition(event.target.value)
+              }
             >
-              <option value="">Select outcome</option>
+              <option value="">
+                Select outcome
+              </option>
 
-              {Object.entries(OUTCOMES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(OUTCOMES).map(
+                ([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                )
+              )}
             </Input>
           )}
         </label>
 
+        {/* Escalated employee dropdown */}
+        {selectedDisposition === "escalated" ? (
+          <label className="form-field">
+            <span>Escalated to employee</span>
+
+            <Input
+              type="select"
+              value={escalatedToUserId}
+              disabled={updateCall.isPending}
+              onChange={(event) =>
+                handleEscalation(event.target.value)
+              }
+            >
+              <option value="">
+                Select employee
+              </option>
+
+              {employees.map((employee) => (
+                <option
+                  key={employee.id}
+                  value={employee.id}
+                >
+                  {employee.name}
+                  {employee.phone
+                    ? ` (${employee.phone})`
+                    : ""}
+                </option>
+              ))}
+            </Input>
+
+            {employeesError ? (
+              <p
+                className="inline-error"
+                role="alert"
+              >
+                {employeesError}
+              </p>
+            ) : null}
+          </label>
+        ) : null}
+
+        {/* Disposition reason */}
         <label className="form-field">
           <span>Disposition reason</span>
 
           <Input
             type="textarea"
             key={`reason-${details.id}-${details.disposition_reason ?? ""}`}
-            defaultValue={details.disposition_reason ?? ""}
+            defaultValue={
+              details.disposition_reason ?? ""
+            }
             placeholder="Add reason for this disposition"
-            onBlur={(e) => handleReason(e.target.value)}
+            disabled={updateCall.isPending}
+            onBlur={(event) =>
+              handleReason(event.target.value)
+            }
           />
         </label>
 
+        {/* Update API error */}
         {updateCall.error ? (
           <p
             className="inline-error"
@@ -252,6 +428,7 @@ export default function CallDetailsModal({
           </p>
         ) : null}
 
+        {/* Modal footer */}
         <div className="modal-footer">
           {isCompleted && details.call_sid ? (
             <Button

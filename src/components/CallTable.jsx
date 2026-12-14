@@ -6,6 +6,7 @@ import DataTable from "@/components/ui/DataTable";
 import { OUTCOMES, fmtSeconds } from "./pages/callFormat/callFormat";
 import CallDetailsModal from "./pages/admin/CallDetailsModal";
 import CallRecording from "./CallRecording";
+import { useEmployees } from "@/hooks/api/useEmployees";
 
 const TABLE_COLUMNS = [
   { key: "from", label: "From" },
@@ -26,10 +27,13 @@ const DIRECTION_LABEL = { inbound: "Incoming", outbound: "Outgoing" };
 function toLogRows(calls) {
   return calls.map((call) => {
     const logs = Array.isArray(call.logs) ? call.logs : [];
+
     const log =
-      call.latest_log && call.latest_log.id
+      call.latest_log?.id
         ? call.latest_log
-        : [...logs].reverse().find((l) => (l.leg ?? "primary") === "primary") ?? {};
+        : [...logs]
+          .reverse()
+          .find((l) => (l.leg ?? "primary") === "primary") ?? {};
 
     return {
       ...call,
@@ -38,6 +42,7 @@ function toLogRows(calls) {
       log_id: log.id,
       row_key: `call-${call.id}`,
       parent: call,
+      selectedLog: log,
       logs,
     };
   });
@@ -77,11 +82,12 @@ function PartyCell({ party, number, onSelectNumber }) {
   );
 }
 
-export default function CallTable({ calls: rows, onSelectNumber = () => {} }) {
+export default function CallTable({ calls: rows, onSelectNumber = () => { } }) {
   const calls = Array.isArray(rows) ? rows : [];
   const [openKey, setOpenKey] = useState(null);
   const updateCall = useUpdateCall();
   const syncCall = useSyncCall();
+  const employeesQuery = useEmployees(true);
   const error = updateCall.error ?? syncCall.error;
 
   const logRows = useMemo(() => toLogRows(calls), [calls]);
@@ -140,7 +146,15 @@ export default function CallTable({ calls: rows, onSelectNumber = () => {} }) {
 
       {selected ? (
         <CallDetailsModal
-          call={selected}
+          key={selected.row_key}
+          call={selected.parent}
+          selectedLog={
+            selected.logs.find(
+              (log) => log.id === selected.log_id
+            ) ?? selected.parent.latest_log ?? selected
+          }
+          employees={employeesQuery.data ?? []}
+          employeesError={employeesQuery.error?.message ?? null}
           onClose={() => setOpenKey(null)}
           syncCall={syncCall}
           updateCall={updateCall}

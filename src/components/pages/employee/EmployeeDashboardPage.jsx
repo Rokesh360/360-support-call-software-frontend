@@ -82,7 +82,13 @@ const EmployeeDashboardPage = () => {
       </main>
 
       {editing ? (
-        <DispositionModal call={editing} mutation={d.dispositionMutation} onClose={closeModal} />
+        <DispositionModal
+          call={editing}
+          employees={d.escalationEmployees}
+          employeesQuery={d.escalationEmployeesQuery}
+          mutation={d.dispositionMutation}
+          onClose={closeModal}
+        />
       ) : null}
     </div>
   );

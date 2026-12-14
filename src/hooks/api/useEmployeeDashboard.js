@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { EmployeeCallAPI, EmployeeCallsAPI, EmployeeMeAPI } from "@/lib/API";
+import { EmployeeCallAPI, EmployeeCallsAPI, EmployeeEmployeesAPI, EmployeeMeAPI } from "@/lib/API";
 import { ApiError, requestApi } from "@/lib/apiClient";
 import { logoutEmployee } from "@/lib/auth";
 import { FILTERABLE_VIEWS, VIEWS } from "@/components/pages/employee/constants";
@@ -28,6 +28,20 @@ export default function useEmployeeDashboard() {
     queryFn: () => requestApi(`${EmployeeCallsAPI}/stats`),
     retry: false,
     staleTime: 15_000,
+  });
+
+  const employeesQuery = useQuery({
+    queryKey: ["employee", "escalation-employees"],
+    queryFn: async () => {
+      const payload = await requestApi(EmployeeEmployeesAPI);
+      const employees = payload?.data ?? payload?.employees ?? payload;
+      if (!Array.isArray(employees)) {
+        throw new ApiError("The escalation employees API returned an unexpected response.", 502, payload);
+      }
+      return employees;
+    },
+    retry: false,
+    staleTime: 60_000,
   });
 
   const stats = statsQuery.data ?? {};
@@ -62,10 +76,16 @@ export default function useEmployeeDashboard() {
   });
 
   const dispositionMutation = useMutation({
-    mutationFn: ({ call, disposition, reason }) =>
+    mutationFn: ({ call, disposition, reason, escalatedToEmployeeId }) =>
       requestApi(EmployeeCallAPI.replace(":id", encodeURIComponent(call.id)), {
         method: "PATCH",
-        body: { disposition, disposition_reason: reason },
+        body: {
+          disposition,
+          disposition_reason: reason,
+          escalated_to_employee_id: disposition === "escalated"
+            ? Number(escalatedToEmployeeId)
+            : null,
+        },
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employee", "calls"] });
@@ -84,6 +104,8 @@ export default function useEmployeeDashboard() {
   return {
     view,
     employee: profileQuery.data,
+    escalationEmployees: employeesQuery.data ?? [],
+    escalationEmployeesQuery: employeesQuery,
     stats,
     statsQuery,
     pendingDates,

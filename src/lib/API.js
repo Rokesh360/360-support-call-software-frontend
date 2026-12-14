@@ -10,6 +10,7 @@ export const EmployeeAPI = "/employee";
 export const EmployeeLoginAPI = `${EmployeeAPI}/login`;
 export const EmployeeMeAPI = `${EmployeeAPI}/me`;
 export const EmployeeLogoutAPI = `${EmployeeAPI}/logout`;
+export const EmployeeEmployeesAPI = `${EmployeeAPI}/employees`;
 export const EmployeeCallsAPI = `${EmployeeAPI}/calls`;
 export const EmployeeCallAPI = `${EmployeeCallsAPI}/:id`;
 export const EmployeeFailedCallsAPI = `${EmployeeCallsAPI}/failed`;
